@@ -113,9 +113,9 @@ vim.pack.add({
 	{ src = "https://github.com/nvim-treesitter/nvim-treesitter.git" },
 	{ src = "https://github.com/mellow-theme/mellow.nvim.git" },
 	{ src = "https://github.com/vague-theme/vague.nvim.git" },
-	{ src = "https://github.com/Saghen/blink.cmp.git" },
-	{ src = "https://github.com/Saghen/blink.lib.git" },
-	{ src = "https://github.com/giuxtaposition/blink-cmp-copilot.git" },
+	{ src = "https://github.com/Saghen/blink.cmp.git",                         version = vim.version.range("*") },
+	{ src = "https://github.com/Saghen/blink.lib.git",                         version = vim.version.range("*") },
+	{ src = "https://github.com/giuxtaposition/blink-cmp-copilot.git",         version = vim.version.range("*") },
 	{ src = "https://github.com/lewis6991/gitsigns.nvim.git" },
 	{ src = "https://github.com/nvim-telescope/telescope.nvim.git" },
 	{ src = "https://github.com/nvim-telescope/telescope-ui-select.nvim.git" },
@@ -148,6 +148,7 @@ vim.pack.add({
 	{ src = "https://github.com/midoBB/nvim-quicktype.git" },
 	{ src = "https://github.com/MunifTanjim/nui.nvim.git" },
 	{ src = "https://github.com/esmuellert/codediff.nvim.git" },
+	{ src = "https://github.com/CoreyKaylor/diffbandit.nvim.git" },
 	{ src = "https://github.com/archie-judd/telescope-words.nvim.git" },
 	{ src = "https://github.com/rachartier/tiny-inline-diagnostic.nvim.git" },
 	{ src = "https://github.com/duane9/nvim-rg.git" },
@@ -166,12 +167,12 @@ vim.pack.add({
 	{ src = "https://github.com/lukas-reineke/indent-blankline.nvim.git" },
 	{ src = "https://github.com/mr-u0b0dy/crazy-coverage.nvim.git" },
 	{ src = "https://github.com/folke/tokyonight.nvim.git" },
-	{ src = "https://github.com/ldelossa/litee-calltree.nvim.git" },
-	{ src = "https://github.com/ldelossa/litee.nvim.git" },
 	{ src = "https://github.com/rktjmp/lush.nvim.git" },
 	{ src = "https://github.com/zenbones-theme/zenbones.nvim.git" },
 	{ src = "https://github.com/EdenEast/nightfox.nvim.git" },
 	{ src = "https://github.com/rebelot/kanagawa.nvim.git" },
+	{ src = "https://github.com/barreiroleo/callgraph.nvim.git" },
+	{ src = "https://github.com/marcussimonsen/let-it-snow.nvim.git" },
 })
 
 vim.keymap.set('n', '<leader>U', function()
@@ -540,6 +541,7 @@ vim.keymap.set('n', '[c', function() gitsigns.nav_hunk('prev') end, { desc = 'Ju
 vim.keymap.set('n', ']c', function() gitsigns.nav_hunk('next') end, { desc = 'Jump to next git Change (hunk)' })
 
 vim.keymap.set('n', '<leader>gd', ':CodeDiff<CR>', { desc = 'Toggle git split code diff' })
+vim.keymap.set('n', '<leader>gD', ':DiffBanditGit<CR>', { desc = 'Toggle git split code diff' })
 vim.keymap.set('n', '<leader>gl', ':Gitsigns toggle_linehl<CR>', { desc = 'Toggle git split code diff' })
 
 local telescope = require("telescope")
@@ -696,13 +698,7 @@ snacks.setup {
 			enabled = true,
 			only_current = false,
 			priority = 200,
-			char = {
-				corner_top = "╭",
-				corner_bottom = "╰",
-				horizontal = "─",
-				vertical = "│",
-				arrow = "⟢",
-			},
+			char = { arrow = "┤" },
 		},
 		animate = { enabled = false },
 	},
@@ -806,7 +802,7 @@ vim.keymap.set(
 vim.keymap.set("n", "<leader>th", function()
 	require("telescope.builtin").colorscheme({
 		enable_preview = true,
-        	ignore_builtins = true
+		ignore_builtins = true
 	})
 end, { desc = "Switch theme with live preview" })
 
@@ -909,29 +905,26 @@ require("crazy-coverage").setup {
 	}
 }
 
-local is_libtee_initialized = false
-local function lazyInitLibtee()
-	if not is_libtee_initialized then
-		require('litee.lib').setup {}
-		require('litee.calltree').setup {
-			auto_highlight = false,
-		}
-		is_libtee_initialized = true
-	end
+local callgraph = require("callgraph")
+callgraph.setup {}
+vim.keymap.set("n", "<leader>ci", function() callgraph.run { direction = "in" } end, { desc = "Callgraph Incomming" })
+vim.keymap.set("n", "<leader>co", function() callgraph.run { direction = "out" } end, { desc = "Callgraph Outgoing" })
+vim.keymap.set("n", "<leader>cm", function() callgraph.run { direction = "mix" } end, { desc = "Callgraph Mix" })
+
+local date = os.date("*t")
+if (date.month == 12 and date.day >= 15) or (date.month == 1 and date.day <= 5) then
+	require("let-it-snow").setup { delay = 30 }
+	local snow_group = vim.api.nvim_create_augroup("let_it_snow", { clear = true })
+	vim.api.nvim_create_autocmd("BufWinEnter", {
+		group = snow_group,
+		callback = function(args)
+			local snow = require("let-it-snow")
+			if args.buf ~= vim.api.nvim_get_current_buf() or snow.is_running_in_buf(args.buf) then return end
+			if vim.bo[args.buf].buftype ~= "" or vim.api.nvim_buf_line_count(args.buf) > 2000 then return end
+			snow.let_it_snow()
+		end,
+	})
 end
-
-vim.api.nvim_create_user_command("IncommingCalls", function()
-	lazyInitLibtee()
-	vim.lsp.buf.incoming_calls()
-end, { desc = "Uses libtee to show incomming calls in a tree" })
-
-vim.api.nvim_create_user_command("OutgoingCalls", function()
-	lazyInitLibtee()
-	vim.lsp.buf.outgoing_calls()
-end, { desc = "Uses libtee to show outgoing calls in a tree" })
-
-vim.keymap.set('n', 'grI', ":IncommingCalls<CR>", { desc = 'Libtee Incomming Calls' })
-vim.keymap.set('n', 'grO', ":OutgoingCalls<CR>", { desc = 'Libtee Outgoing Calls' })
 
 -- Init private work plugins:
 require("work_private").setup {
