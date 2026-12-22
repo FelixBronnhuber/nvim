@@ -5,7 +5,7 @@ vim.o.wrap = false
 vim.o.swapfile = false
 vim.o.tabstop = 4
 vim.o.winborder = "single"
-vim.g.havenerdfont = true
+vim.g.have_nerd_font = true
 vim.o.scrolloff = 8
 vim.o.sidescrolloff = 8
 vim.o.termguicolors = true
@@ -61,14 +61,14 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 local grp = vim.api.nvim_create_augroup("SyncRegisters", { clear = true })
 
-vim.api.nvim_create_autocmd("TextYankPost", {
+vim.api.nvim_create_autocmd("FocusLost", {
 	group = grp,
 	callback = function()
 		vim.cmd("wshada")
 	end,
 })
 
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter" }, {
+vim.api.nvim_create_autocmd("FocusGained", {
 	group = grp,
 	callback = function()
 		vim.cmd("rshada")
@@ -92,10 +92,10 @@ end, { desc = 'Yank entire buffer to clipboard' })
 vim.keymap.set({ 'n', 'v' }, 'H', '_', { silent = true, noremap = true })
 vim.keymap.set({ 'n', 'v' }, 'L', '$', { silent = true, noremap = true })
 
-vim.api.nvim_set_keymap('n', '<F5>', ':mksession! Session.vim<CR>',
-	{ noremap = true, silent = true, desc = "Saves the current session" })
-vim.api.nvim_set_keymap('n', '<F6>', ':source Session.vim<CR>',
-	{ noremap = true, silent = true, desc = "Loads the saved session" })
+vim.keymap.set('n', '<F5>', '<cmd>mksession! Session.vim<CR>',
+	{ silent = true, desc = "Saves the current session" })
+vim.keymap.set('n', '<F6>', '<cmd>source Session.vim<CR>',
+	{ silent = true, desc = "Loads the saved session" })
 
 vim.api.nvim_create_autocmd('PackChanged', {
 	callback = function(ev)
@@ -115,7 +115,6 @@ vim.pack.add({
 	{ src = "https://github.com/vague-theme/vague.nvim.git" },
 	{ src = "https://github.com/Saghen/blink.cmp.git",                         version = vim.version.range("*") },
 	{ src = "https://github.com/Saghen/blink.lib.git",                         version = vim.version.range("*") },
-	{ src = "https://github.com/giuxtaposition/blink-cmp-copilot.git",         version = vim.version.range("*") },
 	{ src = "https://github.com/lewis6991/gitsigns.nvim.git" },
 	{ src = "https://github.com/nvim-telescope/telescope.nvim.git" },
 	{ src = "https://github.com/nvim-telescope/telescope-ui-select.nvim.git" },
@@ -145,13 +144,11 @@ vim.pack.add({
 	{ src = "https://github.com/tpope/vim-fugitive.git" },
 	{ src = "https://github.com/rbong/vim-flog.git" },
 	{ src = "https://github.com/tpope/vim-surround.git" },
-	{ src = "https://github.com/midoBB/nvim-quicktype.git" },
 	{ src = "https://github.com/MunifTanjim/nui.nvim.git" },
 	{ src = "https://github.com/esmuellert/codediff.nvim.git" },
 	{ src = "https://github.com/CoreyKaylor/diffbandit.nvim.git" },
 	{ src = "https://github.com/archie-judd/telescope-words.nvim.git" },
 	{ src = "https://github.com/rachartier/tiny-inline-diagnostic.nvim.git" },
-	{ src = "https://github.com/duane9/nvim-rg.git" },
 	{ src = "https://github.com/AckslD/nvim-neoclip.lua.git" },
 	{ src = "https://github.com/kkharji/sqlite.lua" },
 	{ src = "https://github.com/fdavies93/daily-notes.nvim.git" },
@@ -311,9 +308,9 @@ blink.setup {
 }
 
 local capabilities = blink.get_lsp_capabilities()
+vim.lsp.config('*', { capabilities = capabilities })
 
 vim.lsp.config('lua_ls', {
-	capabilities = capabilities,
 	on_init = function(client)
 		if client.workspace_folders then
 			local path = client.workspace_folders[1].name
@@ -333,12 +330,7 @@ vim.lsp.config('lua_ls', {
 	end,
 })
 
-for _, server in ipairs(servers) do
-	vim.lsp.config(server, {
-		capabilities = capabilities,
-	})
-	vim.lsp.enable(server)
-end
+vim.lsp.enable(servers)
 
 -- Trigger FileType for loaded buffers to ensure LSP attaches immediately
 vim.schedule(function()
@@ -467,7 +459,7 @@ end, { desc = "DAP Restart" })
 
 vim.keymap.set('n', '<leader>dq', function()
 	load_dap()
-	dap.stop()
+	dap.terminate()
 end, { desc = "DAP Quit / Stop" })
 
 local icons = {
@@ -485,10 +477,10 @@ local icons = {
 require('mini.icons').setup()
 MiniIcons.mock_nvim_web_devicons()
 
+require("tiny-inline-diagnostic").setup()
+
 vim.diagnostic.config({
-	virtual_text = {
-		prefix = "  ",
-	},
+	virtual_text = false,
 	signs = {
 		text = {
 			[vim.diagnostic.severity.ERROR] = icons.ERROR,
@@ -514,9 +506,9 @@ vim.keymap.set("n", "yd", function()
 	yank_diag_message('"', "Diagnostic copied")
 end, { desc = "Yank diagnostic message" })
 
-vim.keymap.set("n", "<leader>yd", function()
+vim.keymap.set("n", "yD", function()
 	yank_diag_message('+', "Diagnostic copied to clipboard")
-end, { desc = "Yank diagnostic message" })
+end, { desc = "Yank diagnostic message to clipboard" })
 
 vim.keymap.set('n', 'gK', function()
 	local new_config = not vim.diagnostic.config().underline
@@ -541,8 +533,8 @@ vim.keymap.set('n', '[c', function() gitsigns.nav_hunk('prev') end, { desc = 'Ju
 vim.keymap.set('n', ']c', function() gitsigns.nav_hunk('next') end, { desc = 'Jump to next git Change (hunk)' })
 
 vim.keymap.set('n', '<leader>gd', ':CodeDiff<CR>', { desc = 'Toggle git split code diff' })
-vim.keymap.set('n', '<leader>gD', ':DiffBanditGit<CR>', { desc = 'Toggle git split code diff' })
-vim.keymap.set('n', '<leader>gl', ':Gitsigns toggle_linehl<CR>', { desc = 'Toggle git split code diff' })
+vim.keymap.set('n', '<leader>gD', ':DiffBanditGit<CR>', { desc = 'Toggle DiffBandit git diff' })
+vim.keymap.set('n', '<leader>gl', ':Gitsigns toggle_linehl<CR>', { desc = 'Toggle git line highlight' })
 
 local telescope = require("telescope")
 local builtin = require('telescope.builtin')
@@ -574,7 +566,6 @@ vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = 'Telescope help ta
 vim.keymap.set('n', '<leader>gb', builtin.git_branches, { desc = 'Telescope git branches' })
 vim.keymap.set('n', '<leader>gs', builtin.git_status, { desc = 'Telescope git status' })
 vim.keymap.set('n', '<leader>gS', builtin.git_stash, { desc = 'Telescope git stashes' })
-vim.keymap.set('n', '<leader>gk', builtin.keymaps, { desc = 'Telescope key maps' })
 vim.keymap.set('n', '<leader>sq', function()
 	builtin.diagnostics({ wrap_results = true, line_width = "full" })
 end, { desc = 'Telescope dianostics' })
@@ -582,14 +573,17 @@ vim.keymap.set('n', 'z=', builtin.spell_suggest, { noremap = true, desc = 'Teles
 vim.keymap.set("n", "<leader>st", "<cmd>TodoTelescope<CR>", { desc = "Telescope: search TODO/FIX/NOTE" })
 
 vim.api.nvim_create_autocmd('LspAttach', {
-	callback = function(_)
-		vim.lsp.inlay_hint.enable(true)
-		vim.keymap.set('n', 'grd', builtin.lsp_definitions, { desc = 'Telescope LSP definitions' })
-		vim.keymap.set('n', 'grr', builtin.lsp_references, { desc = 'Telescope LSP references' })
-		vim.keymap.set('n', 'gri', builtin.lsp_implementations, { desc = 'Telescope LSP implementations' })
-		vim.keymap.set('n', 'grD', vim.lsp.buf.declaration, { desc = 'Telescope LSP declaration' })
-		vim.keymap.set('n', 'gro', builtin.lsp_document_symbols, { desc = 'Telescope LSP document symbols' })
-		vim.keymap.set('n', 'grt', builtin.lsp_type_definitions, { desc = 'Telescope LSP type definitions' })
+	callback = function(args)
+		vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
+		local map = function(lhs, rhs, desc)
+			vim.keymap.set('n', lhs, rhs, { buffer = args.buf, desc = desc })
+		end
+		map('grd', builtin.lsp_definitions, 'Telescope LSP definitions')
+		map('grr', builtin.lsp_references, 'Telescope LSP references')
+		map('gri', builtin.lsp_implementations, 'Telescope LSP implementations')
+		map('grD', vim.lsp.buf.declaration, 'Telescope LSP declaration')
+		map('gro', builtin.lsp_document_symbols, 'Telescope LSP document symbols')
+		map('grt', builtin.lsp_type_definitions, 'Telescope LSP type definitions')
 	end
 })
 
@@ -647,7 +641,11 @@ require('incline').setup {
 	render = function(props)
 		-- local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ':t')
 		local fullpath = vim.api.nvim_buf_get_name(props.buf)
-		local root = vim.fs.root(props.buf, { '.git', 'pyproject.toml', 'package.json' }) or vim.fn.getcwd()
+		local root = vim.b[props.buf].incline_root
+		if not root then
+			root = vim.fs.root(props.buf, { '.git', 'pyproject.toml', 'package.json' }) or vim.fn.getcwd()
+			vim.b[props.buf].incline_root = root
+		end
 		local filename = vim.fn.fnamemodify(fullpath, ':~:.')
 		if fullpath:find('^' .. vim.pesc(root) .. '/') then
 			filename = fullpath:sub(#root + 2) -- strip "<root>/"
@@ -735,7 +733,7 @@ vim.keymap.set('n', '<leader>vs', function()
 		vim.notify(icons.x .. ' Disabled spellcheck', vim.log.levels.INFO)
 	else
 		vim.wo.spell = true
-		vim.o.spelllang = { 'en_us' }
+		vim.opt_local.spelllang = { 'en_us' }
 		vim.notify(icons.checkmark .. 'Enabled spellcheck', vim.log.levels.INFO)
 	end
 end, { desc = 'Toggle spellcheck' })
@@ -763,7 +761,7 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
 vim.api.nvim_create_user_command("LogHours", function()
 	local file = os.getenv("NVIM_WORKHOURS_FILE")
 	if file and file ~= "" then
-		vim.cmd("edit " .. file)
+		vim.cmd.edit(file)
 	else
 		vim.notify("NVIM_WORKHOURS_FILE is not set", vim.log.levels.ERROR)
 	end
@@ -875,8 +873,8 @@ function _G.Toggle_venn()
 	end
 end
 
--- toggle keymappings for venn using <leader>v
-vim.api.nvim_set_keymap('n', '<leader>vn', ":lua Toggle_venn()<CR>", { noremap = true })
+-- toggle keymappings for venn using <leader>vn
+vim.keymap.set('n', '<leader>vn', Toggle_venn, { desc = "Toggle Venn diagram mode" })
 
 require("devcontainer-cli").setup({
 	-- only the most useful options shown; see full config below
@@ -889,7 +887,7 @@ require("devcontainer-cli").setup({
 	-- dotfiles_installCommand = "install.sh",
 	shell = "bash",
 	nvim_binary = "nvim",
-	log_level = "debug",
+	log_level = "info",
 	console_level = "info",
 })
 
@@ -907,9 +905,9 @@ require("crazy-coverage").setup {
 
 local callgraph = require("callgraph")
 callgraph.setup {}
-vim.keymap.set("n", "<leader>ci", function() callgraph.run { direction = "in" } end, { desc = "Callgraph Incomming" })
-vim.keymap.set("n", "<leader>co", function() callgraph.run { direction = "out" } end, { desc = "Callgraph Outgoing" })
-vim.keymap.set("n", "<leader>cm", function() callgraph.run { direction = "mix" } end, { desc = "Callgraph Mix" })
+vim.keymap.set("n", "<leader>cgi", function() callgraph.run { direction = "in" } end, { desc = "Callgraph Incoming" })
+vim.keymap.set("n", "<leader>cgo", function() callgraph.run { direction = "out" } end, { desc = "Callgraph Outgoing" })
+vim.keymap.set("n", "<leader>cgm", function() callgraph.run { direction = "mix" } end, { desc = "Callgraph Mix" })
 
 local date = os.date("*t")
 if (date.month == 12 and date.day >= 15) or (date.month == 1 and date.day <= 5) then
