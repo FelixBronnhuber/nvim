@@ -1,0 +1,13 @@
+vim.o.number = true
+vim.o.relativenumber = true
+vim.o.signcolumn = "yes"
+vim.o.wrap = false
+vim.o.swapfile = false
+vim.o.tabstop = 4
+vim.o.winborder = "single"
+vim.g.have_nerd_font = true
+vim.o.scrolloff = 8
+vim.o.sidescrolloff = 8
+vim.o.termguicolors = true
+vim.o.exrc = true
+vim.o.cursorline = true
